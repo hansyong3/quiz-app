@@ -1,0 +1,773 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>读书问答 · 知行合一</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@300;400;600;700&family=Noto+Sans+SC:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+:root{
+  --bg: #09152a;
+  --bg2: #0f1f3d;
+  --card: #132040;
+  --gold: #c9a84c;
+  --gold2: #e4c87a;
+  --text: #e6e6e6;
+  --muted: #8394b0;
+  --dim: #3d5070;
+  --green: #4caf87;
+  --red: #e05c5c;
+  --border: rgba(201,168,76,0.18);
+}
+body{font-family:'Noto Sans SC',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden;}
+body::after{content:'';position:fixed;top:0;right:0;width:60vw;height:60vh;background:radial-gradient(circle at 80% 20%,rgba(201,168,76,0.04),transparent 60%);pointer-events:none;}
+
+/* ---- Views ---- */
+.view{display:none;min-height:100vh;}
+.view.active{display:block;}
+
+/* ---- Header ---- */
+.hdr{padding:20px 40px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--border);background:rgba(9,21,42,0.92);backdrop-filter:blur(10px);position:sticky;top:0;z-index:100;}
+.logo{font-family:'Noto Serif SC',serif;font-size:1.3rem;color:var(--gold);letter-spacing:2px;}
+.logo small{color:var(--muted);font-size:0.82rem;font-weight:300;margin-left:10px;letter-spacing:0;}
+
+/* ---- Buttons ---- */
+.btn-gold{padding:10px 22px;background:linear-gradient(135deg,var(--gold),var(--gold2));color:#09152a;border:none;border-radius:10px;font-size:0.9rem;font-weight:600;cursor:pointer;font-family:inherit;transition:all .25s;}
+.btn-gold:hover{transform:translateY(-1px);box-shadow:0 8px 24px rgba(201,168,76,.35);}
+.btn-outline{padding:9px 18px;background:transparent;color:var(--muted);border:1px solid var(--border);border-radius:10px;font-size:0.88rem;cursor:pointer;font-family:inherit;transition:all .2s;}
+.btn-outline:hover{border-color:var(--gold);color:var(--gold);}
+.btn-back{display:flex;align-items:center;gap:6px;background:none;border:none;color:var(--muted);cursor:pointer;font-size:0.88rem;font-family:inherit;margin-bottom:28px;transition:color .2s;padding:0;}
+.btn-back:hover{color:var(--gold);}
+
+/* ---- Library ---- */
+.lib-wrap{max-width:1100px;margin:0 auto;padding:44px 40px;}
+.pg-title{font-family:'Noto Serif SC',serif;font-size:1.7rem;margin-bottom:6px;}
+.pg-sub{color:var(--muted);font-size:0.9rem;margin-bottom:36px;}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:20px;}
+
+.book-card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:26px;cursor:pointer;transition:all .3s;position:relative;overflow:hidden;}
+.book-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,var(--gold),var(--gold2));opacity:0;transition:opacity .3s;}
+.book-card:hover{transform:translateY(-4px);border-color:var(--gold);box-shadow:0 16px 50px rgba(0,0,0,.4);}
+.book-card:hover::before{opacity:1;}
+.bk-icon{width:46px;height:46px;background:linear-gradient(135deg,rgba(201,168,76,.18),rgba(201,168,76,.04));border:1px solid rgba(201,168,76,.22);border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:1.4rem;margin-bottom:18px;}
+.bk-title{font-family:'Noto Serif SC',serif;font-size:1.05rem;font-weight:600;margin-bottom:4px;line-height:1.4;}
+.bk-sub{color:var(--dim);font-size:0.76rem;margin-bottom:6px;}
+.bk-author{color:var(--gold);font-size:0.82rem;margin-bottom:10px;}
+.bk-desc{color:var(--muted);font-size:0.82rem;line-height:1.65;margin-bottom:18px;}
+.bk-stats{display:flex;gap:14px;}
+.bk-stat{display:flex;align-items:center;gap:5px;color:var(--dim);font-size:0.76rem;}
+.dot{width:5px;height:5px;border-radius:50%;background:var(--gold);opacity:.7;flex-shrink:0;}
+.dot.g{background:var(--green);}
+
+.add-card{background:transparent;border:2px dashed rgba(201,168,76,.22);border-radius:16px;padding:26px;cursor:pointer;transition:all .3s;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:190px;text-align:center;}
+.add-card:hover{border-color:var(--gold);background:rgba(201,168,76,.03);}
+.add-plus{width:44px;height:44px;border-radius:50%;border:1.5px solid rgba(201,168,76,.3);display:flex;align-items:center;justify-content:center;font-size:1.4rem;color:var(--gold);margin-bottom:12px;transition:all .3s;}
+.add-card:hover .add-plus{background:rgba(201,168,76,.1);border-color:var(--gold);}
+.add-label{color:var(--muted);font-size:0.85rem;}
+
+/* ---- Setup ---- */
+.setup-wrap{max-width:560px;margin:0 auto;padding:44px 40px;}
+.book-banner{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:22px;margin-bottom:28px;display:flex;align-items:center;gap:16px;}
+.opt-group{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:18px;margin-bottom:14px;}
+.opt-label{color:var(--muted);font-size:0.78rem;text-transform:uppercase;letter-spacing:1px;margin-bottom:10px;}
+.opt-btns{display:flex;gap:8px;flex-wrap:wrap;}
+.opt-btn{padding:7px 18px;border-radius:8px;border:1px solid rgba(201,168,76,.2);background:transparent;color:var(--muted);cursor:pointer;font-size:0.86rem;font-family:inherit;transition:all .2s;}
+.opt-btn:hover{border-color:var(--gold);color:var(--gold);}
+.opt-btn.on{background:rgba(201,168,76,.14);border-color:var(--gold);color:var(--gold);}
+.start-btn{width:100%;padding:15px;background:linear-gradient(135deg,var(--gold),var(--gold2));color:#09152a;border:none;border-radius:12px;font-size:1rem;font-weight:600;cursor:pointer;font-family:inherit;transition:all .3s;margin-top:8px;}
+.start-btn:hover{transform:translateY(-2px);box-shadow:0 10px 32px rgba(201,168,76,.32);}
+
+/* ---- Quiz ---- */
+.quiz-wrap{max-width:680px;margin:0 auto;padding:36px 40px;}
+.prog-bg{background:rgba(201,168,76,.1);border-radius:4px;height:4px;margin-bottom:36px;overflow:hidden;}
+.prog-bar{height:100%;background:linear-gradient(90deg,var(--gold),var(--gold2));border-radius:4px;transition:width .4s ease;}
+.q-counter{color:var(--dim);font-size:0.82rem;margin-bottom:6px;}
+.badge{display:inline-block;padding:3px 11px;border-radius:20px;font-size:0.72rem;margin-bottom:18px;}
+.badge-m{background:rgba(76,175,135,.13);color:var(--green);border:1px solid rgba(76,175,135,.28);}
+.badge-o{background:rgba(201,168,76,.13);color:var(--gold);border:1px solid rgba(201,168,76,.28);}
+.q-text{font-family:'Noto Serif SC',serif;font-size:1.15rem;line-height:1.75;color:var(--text);margin-bottom:28px;}
+.tip-box{color:var(--dim);font-size:0.8rem;padding:9px 13px;border-radius:8px;background:rgba(255,255,255,.025);margin-bottom:16px;line-height:1.6;}
+
+/* MCQ */
+.opts{display:flex;flex-direction:column;gap:10px;}
+.opt{display:flex;align-items:flex-start;gap:14px;padding:14px 18px;border-radius:11px;border:1px solid rgba(201,168,76,.13);background:var(--card);cursor:pointer;transition:all .2s;}
+.opt:hover:not(.disabled){border-color:var(--gold);background:rgba(201,168,76,.05);}
+.opt.sel{border-color:var(--gold);background:rgba(201,168,76,.07);}
+.opt.cor{border-color:var(--green) !important;background:rgba(76,175,135,.07) !important;}
+.opt.wrg{border-color:var(--red) !important;background:rgba(224,92,92,.07) !important;}
+.opt.disabled{cursor:default;pointer-events:none;}
+.opt-let{width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:0.75rem;font-weight:600;flex-shrink:0;background:rgba(201,168,76,.1);color:var(--gold);border:1px solid rgba(201,168,76,.2);transition:all .2s;}
+.opt.cor .opt-let{background:rgba(76,175,135,.2);color:var(--green);border-color:var(--green);}
+.opt.wrg .opt-let{background:rgba(224,92,92,.2);color:var(--red);border-color:var(--red);}
+.opt-txt{flex:1;font-size:0.92rem;line-height:1.55;padding-top:2px;}
+
+/* Open */
+.open-area{background:var(--card);border:1px solid rgba(201,168,76,.18);border-radius:12px;padding:14px;margin-bottom:14px;}
+.open-area textarea{width:100%;background:transparent;border:none;color:var(--text);font-family:'Noto Sans SC',sans-serif;font-size:0.9rem;line-height:1.7;resize:none;min-height:130px;outline:none;}
+.open-area textarea::placeholder{color:var(--dim);}
+
+/* Self-rate */
+.self-rate{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;}
+.rate-btn{padding:7px 16px;border-radius:8px;border:1px solid var(--border);background:transparent;color:var(--muted);cursor:pointer;font-size:0.82rem;font-family:inherit;transition:all .2s;}
+.rate-btn:hover{border-color:var(--gold);}
+.rate-btn.good{border-color:var(--green);color:var(--green);background:rgba(76,175,135,.1);}
+.rate-btn.partial{border-color:var(--gold);color:var(--gold);background:rgba(201,168,76,.1);}
+.rate-btn.bad{border-color:var(--red);color:var(--red);background:rgba(224,92,92,.1);}
+
+/* Feedback box */
+.fb{border-radius:0 12px 12px 0;padding:14px 18px;margin-top:14px;}
+.fb-gold{background:rgba(201,168,76,.05);border:1px solid rgba(201,168,76,.18);border-left:3px solid var(--gold);}
+.fb-green{background:rgba(76,175,135,.05);border:1px solid rgba(76,175,135,.18);border-left:3px solid var(--green);}
+.fb-red{background:rgba(224,92,92,.05);border:1px solid rgba(224,92,92,.18);border-left:3px solid var(--red);}
+.fb-label{font-size:0.75rem;font-weight:600;text-transform:uppercase;letter-spacing:.8px;margin-bottom:7px;}
+.fb-gold .fb-label{color:var(--gold);}
+.fb-green .fb-label{color:var(--green);}
+.fb-red .fb-label{color:var(--red);}
+.fb-text{color:var(--muted);font-size:0.87rem;line-height:1.7;}
+.q-actions{display:flex;gap:10px;margin-top:20px;}
+
+/* ---- Results ---- */
+.res-wrap{max-width:560px;margin:0 auto;padding:44px 40px;}
+.score-ring{width:130px;height:130px;border-radius:50%;border:2.5px solid var(--gold);display:flex;flex-direction:column;align-items:center;justify-content:center;margin:0 auto 36px;position:relative;}
+.score-ring::before{content:'';position:absolute;inset:-8px;border-radius:50%;border:1px solid rgba(201,168,76,.18);}
+.score-num{font-size:2.2rem;font-weight:700;color:var(--gold);line-height:1;}
+.score-lbl{font-size:0.75rem;color:var(--muted);margin-top:4px;}
+.res-msg{text-align:center;margin-bottom:32px;}
+.res-msg h2{font-family:'Noto Serif SC',serif;font-size:1.4rem;margin-bottom:6px;}
+.res-msg p{color:var(--muted);font-size:0.9rem;}
+.res-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:28px;}
+.st-card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:14px;text-align:center;}
+.st-val{font-size:1.4rem;font-weight:600;color:var(--gold);margin-bottom:3px;}
+.st-name{font-size:0.76rem;color:var(--muted);}
+
+/* ---- Modal ---- */
+.overlay{position:fixed;inset:0;background:rgba(9,21,42,.88);backdrop-filter:blur(4px);display:none;align-items:center;justify-content:center;z-index:200;padding:20px;}
+.overlay.show{display:flex;}
+.modal{background:var(--bg2);border:1px solid var(--border);border-radius:18px;padding:30px;width:100%;max-width:480px;max-height:85vh;overflow-y:auto;}
+.modal h3{font-family:'Noto Serif SC',serif;font-size:1.2rem;margin-bottom:6px;}
+.modal .sub{color:var(--muted);font-size:0.85rem;margin-bottom:20px;line-height:1.6;}
+.minput{width:100%;background:var(--card);border:1px solid rgba(201,168,76,.18);border-radius:9px;padding:11px 14px;color:var(--text);font-family:inherit;font-size:0.9rem;margin-bottom:10px;outline:none;transition:border .2s;}
+.minput:focus{border-color:var(--gold);}
+.minput::placeholder{color:var(--dim);}
+.mtextarea{width:100%;background:var(--card);border:1px solid rgba(201,168,76,.18);border-radius:9px;padding:11px 14px;color:var(--text);font-family:inherit;font-size:0.84rem;margin-bottom:10px;outline:none;resize:vertical;min-height:80px;transition:border .2s;}
+.mtextarea:focus{border-color:var(--gold);}
+.mtextarea::placeholder{color:var(--dim);}
+.mhint{background:rgba(201,168,76,.05);border:1px solid rgba(201,168,76,.14);border-radius:8px;padding:10px 14px;font-size:0.79rem;color:var(--muted);line-height:1.6;margin-bottom:12px;}
+.m-actions{display:flex;gap:10px;}
+
+/* ---- Misc ---- */
+::-webkit-scrollbar{width:5px;}
+::-webkit-scrollbar-track{background:var(--bg);}
+::-webkit-scrollbar-thumb{background:rgba(201,168,76,.18);border-radius:3px;}
+::-webkit-scrollbar-thumb:hover{background:rgba(201,168,76,.35);}
+@keyframes fadeUp{from{opacity:0;transform:translateY(12px);}to{opacity:1;transform:translateY(0);}}
+.anim{animation:fadeUp .35s ease forwards;}
+@media(max-width:700px){
+  .hdr{padding:14px 18px;}
+  .lib-wrap,.setup-wrap,.quiz-wrap,.res-wrap{padding:22px 18px;}
+  .grid{grid-template-columns:1fr;}
+  .res-stats{grid-template-columns:1fr 1fr;}
+}
+</style>
+</head>
+<body>
+
+<!-- ============ LIBRARY VIEW ============ -->
+<div id="v-lib" class="view active">
+  <header class="hdr">
+    <div class="logo">读书问答 <small>知行合一</small></div>
+    <button class="btn-gold" onclick="openAddModal()">+ 添加书籍</button>
+  </header>
+  <div class="lib-wrap">
+    <h1 class="pg-title">我的书库</h1>
+    <p class="pg-sub">选择一本书，开始接受挑战</p>
+    <div class="grid" id="book-grid"></div>
+  </div>
+</div>
+
+<!-- ============ SETUP VIEW ============ -->
+<div id="v-setup" class="view">
+  <header class="hdr">
+    <div class="logo">读书问答 <small>配置测验</small></div>
+  </header>
+  <div class="setup-wrap">
+    <button class="btn-back" onclick="go('lib')">← 返回书库</button>
+    <div class="book-banner" id="setup-banner"></div>
+    <div class="opt-group">
+      <div class="opt-label">题目类型</div>
+      <div class="opt-btns">
+        <button class="opt-btn on" onclick="pick(this,'type','mixed')">混合（推荐）</button>
+        <button class="opt-btn" onclick="pick(this,'type','mcq')">仅选择题</button>
+        <button class="opt-btn" onclick="pick(this,'type','open')">仅问答题</button>
+      </div>
+    </div>
+    <div class="opt-group">
+      <div class="opt-label">题目数量</div>
+      <div class="opt-btns">
+        <button class="opt-btn" onclick="pick(this,'count',5)">5 题</button>
+        <button class="opt-btn on" onclick="pick(this,'count',10)">10 题</button>
+        <button class="opt-btn" onclick="pick(this,'count',15)">15 题</button>
+        <button class="opt-btn" onclick="pick(this,'count',20)">20 题</button>
+        <button class="opt-btn" onclick="pick(this,'count',9999)">全部</button>
+      </div>
+    </div>
+    <button class="start-btn" onclick="startQuiz()">开始答题 →</button>
+  </div>
+</div>
+
+<!-- ============ QUIZ VIEW ============ -->
+<div id="v-quiz" class="view">
+  <header class="hdr">
+    <div class="logo">读书问答 <small id="qhdr-book"></small></div>
+    <button class="btn-outline" onclick="quitQuiz()">退出测验</button>
+  </header>
+  <div class="quiz-wrap">
+    <div class="prog-bg"><div class="prog-bar" id="prog"></div></div>
+    <div id="qarea" class="anim"></div>
+  </div>
+</div>
+
+<!-- ============ RESULTS VIEW ============ -->
+<div id="v-res" class="view">
+  <header class="hdr">
+    <div class="logo">读书问答 <small>测验完成</small></div>
+  </header>
+  <div class="res-wrap" id="res-wrap"></div>
+</div>
+
+<!-- ============ ADD BOOK MODAL ============ -->
+<div class="overlay" id="modal-add">
+  <div class="modal">
+    <h3>添加新书</h3>
+    <p class="sub">填写书籍信息。如需自定义题目，可将题目JSON粘贴到下方（可选）。</p>
+    <input class="minput" id="m-title" placeholder="书名 *" />
+    <input class="minput" id="m-author" placeholder="作者" />
+    <input class="minput" id="m-desc" placeholder="一句话简介（选填）" />
+    <div class="mhint">💡 题目JSON格式：<code>{"mcq":[...],"open":[...]}</code><br>
+    留空则创建空书库，你可以让 AI 在对话中生成题目后粘贴进来。</div>
+    <textarea class="mtextarea" id="m-json" placeholder="题目 JSON（选填）"></textarea>
+    <div class="m-actions">
+      <button class="btn-outline" style="flex:1" onclick="closeModal()">取消</button>
+      <button class="btn-gold" style="flex:2;padding:10px;" onclick="addBook()">添加书籍</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ─────────────────────────────────────────
+//  题库：霍华特思想
+// ─────────────────────────────────────────
+const HM = {
+  mcq: [
+    {
+      q:"什么是霍华德·马克斯所说的"二阶思维"？",
+      opts:["只考虑投资的短期收益","不仅问"会发生什么"，还追问"市场预期是什么"及"预期出错会怎样"","用两种分析方法相互验证投资决策","先做多头再做空头的双向策略"],
+      ans:1,
+      exp:"二阶思维要求投资者不止问"会发生什么"，还要问"市场共识是什么"，再问"若共识有误会产生什么后果"。这是优秀投资者与普通投资者的核心区别。"
+    },
+    {
+      q:"马克斯认为风险最根本的来源是？",
+      opts:["股价的剧烈波动","公司经营层面的不确定性","过高的买入价格","市场流动性不足"],
+      ans:2,
+      exp:"风险不来自资产本身，而来自你支付的价格。任何资产，价格足够高就变成高风险；价格足够低，风险就会下降。"
+    },
+    {
+      q:"马克斯把市场比作"钟摆"，核心含义是？",
+      opts:["市场在固定周期内精确波动","市场在乐观与悲观两端摆动，鲜少停留在理性中间","钟摆可被精确预测，故市场可被预测","投资者情绪保持稳定"],
+      ans:1,
+      exp:"钟摆可短暂停留在极端，但终将回摆并向另一端运动。市场情绪总是从过度乐观走向过度悲观，再折返。"
+    },
+    {
+      q:""防御性投资"的核心理念是？",
+      opts:["只购买国债等无风险资产","避免亏损比追求最高收益更重要","永远保持50%仓位","只在熊市买入股票"],
+      ans:1,
+      exp:"马克斯认为优秀投资者首先考虑"我能亏多少"而非"我能赚多少"。先保住本金，赢得游戏的关键是不要输掉它。"
+    },
+    {
+      q:"在《周期》中，周期存在的根本原因是？",
+      opts:["政府货币政策的周期性调整","人类心理和情绪的过度反应","自然界季节的更替","企业盈利的固有周期性"],
+      ans:1,
+      exp:"周期的驱动力不是经济数据本身，而是人类对这些数据的情绪反应。贪婪与恐惧导致过度繁荣和过度萧条。"
+    },
+    {
+      q:"信贷周期中，信贷收紧通常发生在？",
+      opts:["经济刚开始扩张、前景乐观时","通货膨胀率快速上升时","大量贷款出现违约、损失暴露之后","利率政策开始下调时"],
+      ans:2,
+      exp:"繁荣期银行竞争放贷降低标准，一旦违约涌现才猛然收紧，进一步加剧经济下行——这是信贷周期自我强化的核心机制。"
+    },
+    {
+      q:""逆向投资"的本质是？",
+      opts:["永远做空市场、与趋势对抗","在别人贪婪时恐惧，在别人恐惧时贪婪","只买近期跌幅最大的股票","反向操作所有主流分析师建议"],
+      ans:1,
+      exp:"逆向投资不是为了不同而不同，而是基于价值判断——当市场悲观、优质资产被错杀时入场；繁荣期人人追捧时保持警惕。"
+    },
+    {
+      q:"高风险与高收益的关系，最准确的描述是？",
+      opts:["高风险必然带来高收益","高风险投资应该完全回避","高风险是获得高收益的必要条件，但不是充分条件","风险与收益没有必然联系"],
+      ans:2,
+      exp:"承担高风险是产生高期望收益的前提，但不保证实现——风险之所以是风险，正是结果不确定。这是风险溢价存在的原因。"
+    },
+    {
+      q:""便宜货"（bargain）的真正含义是？",
+      opts:["股价低于10元的低价股","市盈率低于10倍的价值股","价格相对内在价值存在显著折扣的资产","处于52周低点附近的股票"],
+      ans:2,
+      exp:"便宜货的判断标准不是绝对价格，而是价格与内在价值的关系。以五折买入价值百元的资产，才是真正的便宜货。"
+    },
+    {
+      q:"为什么大多数人无法成功执行逆向投资？",
+      opts:["缺乏足够的资金规模","没有获取足够市场数据的渠道","心理上难以在市场悲观时买入、乐观时卖出","需要特殊的数学建模能力"],
+      ans:2,
+      exp:"在危机中买入意味着与整个市场共识对抗，承受巨大孤独感和自我怀疑。这是进化本能（群体认同）带来的心理障碍。"
+    },
+    {
+      q:"有效市场理论的主要缺陷（按马克斯的观点）是？",
+      opts:["忽视了技术分析的作用","假设投资者始终理性，但情绪实际上导致系统性错误定价","无法解释短期价格的随机波动","只适用于发达市场"],
+      ans:1,
+      exp:"情绪和心理偏差会造成持续性错误定价——这正是主动投资者的机会来源。市场大多数时候有效，但并非总是如此。"
+    },
+    {
+      q:""知道自己不知道什么"的投资实践意义是？",
+      opts:["承认无法预测市场，因此应转向被动投资","对未来保持谦逊，在不确定中严控下行风险、做好多情景准备","只投资完全看懂的单一行业","避免参与任何高不确定性的机会"],
+      ans:1,
+      exp:"承认认知边界不是放弃思考，而是不过度自信。当不确定性高时，要降低仓位、加大安全边际，而非假装能预测未来。"
+    },
+    {
+      q:"关于投资中"运气"与"技能"的关系，马克斯的观点是？",
+      opts:["投资主要靠运气，技能被高估","技能完全可以克服运气的随机性","短期内运气可能主导结果，但长期技能会显现","运气与技能对投资结果贡献相同"],
+      ans:2,
+      exp:"投资结果是技能与运气共同作用的产物。短期一次好结果可能全靠运气，但长期绩效才能真正区分二者。"
+    },
+    {
+      q:"投资者心理周期的两个极端是？",
+      opts:["理性与非理性","贪婪与恐惧","乐观与悲观","冒险与保守"],
+      ans:1,
+      exp:"贪婪与恐惧是驱动市场周期最原始的情绪力量。巴菲特的名言"在别人贪婪时恐惧，在别人恐惧时贪婪"精准概括了这一点。"
+    },
+    {
+      q:""耐心等待机会主义"（patient opportunism）的核心含义是？",
+      opts:["永远持有大量现金等待完美时机","没有足够吸引力的机会时按兵不动，机会出现时果断出击","每隔固定周期定期买入","只在市场崩溃超过50%时才投资"],
+      ans:1,
+      exp:"马克斯将优秀投资者比作棒球打击手：等待真正在击打区的好球，而不是每球必打。纪律胜于活跃。"
+    },
+    {
+      q:"判断"市场周期所处位置"的正确方法是？",
+      opts:["通过市盈率等单一指标精确定位","综合观察市场情绪、信贷标准、资产价格等一系列指标做出综合判断","以美联储声明为主要依据","根据GDP增速与历史均值对比"],
+      ans:1,
+      exp:"没有单一指标能精确告诉你周期位置。需综合观察：投资者情绪、信贷宽松程度、估值水平、媒体论调、新范式说法等。"
+    },
+    {
+      q:""风险"与"波动性"最核心的区别是？",
+      opts:["风险可量化，波动性无法量化","波动性是短期价格变动，风险是永久性资本损失的可能性","波动性是系统性风险，个股风险是非系统性风险","风险专指流动性风险"],
+      ans:1,
+      exp:"学术界用波动性（标准差）度量风险，马克斯不认同：优质资产短期可能大幅波动，但并不意味着高风险。真正的风险是本金遭受永久损失的可能性。"
+    },
+    {
+      q:"马克斯认为，"安全边际"在实践中主要体现在？",
+      opts:["持有至少30%的现金","以显著低于内在价值的价格买入，为分析误差和不确定性留出缓冲","只投资AAA级信用资产","使用止损单控制下行"],
+      ans:1,
+      exp:"安全边际是防御性投资的核心工具：买入价格越低于内在价值，就能为分析失误、未来不确定性和极端情景提供越大的保护。"
+    },
+    {
+      q:"信贷周期对整体经济周期的影响是？",
+      opts:["信贷周期独立于经济周期","信贷周期是经济周期最重要的放大器之一","信贷周期滞后于经济周期约两年","信贷周期只影响金融业"],
+      ans:1,
+      exp:"信贷宽松时放大繁荣，收紧时加剧衰退，形成正反馈循环——繁荣助长更多信贷，更多信贷助长更多繁荣；崩溃触发收紧，收紧加速崩溃。"
+    },
+    {
+      q:"以下哪种情形最接近"真正的逆向投资机会"？",
+      opts:["股市连涨三年，经济学家预测还会再涨","市场因短期利空下跌3%，大多数人认为这是买入机会","金融危机爆发，市场恐慌抛售，头版皆是经济崩溃","美联储降息，市场短暂下跌后迅速反弹"],
+      ans:2,
+      exp:"真正的逆向机会出现在极度悲观时：媒体全面唱衰、投资者竞相抛售、"此次不同以往"甚嚣尘上。这时才是有准备的投资者的最佳入场窗口。"
+    }
+  ],
+  open: [
+    {
+      q:"请用自己的话解释"二阶思维"，并举例说明它与"一阶思维"的区别。",
+      tip:"可从"好公司=好股票"这个常见误区切入。",
+      model:"一阶思维："这家公司很好，应该买入。"二阶思维则追问：这家公司好——市场知道吗？若市场已充分反映乐观预期，买入还能获得超额收益吗？若实际表现只达到预期，股价不会上涨；只有超越预期才能推动股价。二阶思维的本质：不只问"会发生什么"，而是问"市场预期什么"，再问"如果现实与预期不符会怎样"。"
+    },
+    {
+      q:"马克斯认为风险的本质是什么？请解释"风险"与"波动性"的区别，以及为什么这一区分对长期投资者很重要。",
+      tip:"思考：机构投资者被迫关注短期绩效，而长期个人投资者有何不同？",
+      model:"马克斯认为风险的本质是"遭受永久性资本损失的可能性"，而非价格短期波动。波动性是价格上下运动的程度，可用标准差量化，但它不等于风险。一只优质公司的股票可能在熊市中暴跌50%（高波动），但只要内在价值未受损，对长期持有者而言并非真正风险——前提是不在底部卖出。这一区分的重要性：长期投资者不应因短期波动而割肉；真正需要警惕的是企业基本面恶化造成的永久损失，而非价格的暂时下跌。"
+    },
+    {
+      q:"请描述马克斯的"市场钟摆"理论，投资者应如何利用这一规律？",
+      tip:"结合2008年金融危机、2020年疫情暴跌来印证。",
+      model:"市场情绪像钟摆：在极度乐观（贪婪、高估值、繁荣）和极度悲观（恐惧、危机、低估值）之间摆动，鲜少停留在理性中间。钟摆越偏向一端，向另一端回摆的力量就越大。利用方法：当市场情绪接近极度乐观端（高估值、信贷宽松、新范式论调盛行），降低风险暴露；接近极度悲观端时，增加风险暴露。关键不是预测钟摆摆到哪里，而是判断它现在偏向哪一侧。"
+    },
+    {
+      q:"什么是信贷周期？请解释扩张期和收缩期各自的特征，以及对资产价格的影响。",
+      tip:"可结合2007-2009年美国次贷危机来说明全过程。",
+      model:"信贷周期描述信贷供应的松紧变化。扩张期：资金充裕、银行竞争放贷、标准放宽（低利率、少抵押），借款人轻易获得资金，资产价格被推高，风险被忽视。收缩期：通常在损失暴露后触发，银行收紧标准、拒绝续贷，借款人被迫抛售资产偿债，价格螺旋下行。信贷周期比经济基本面波动更剧烈，因为它是自我强化的正反馈系统——繁荣助长更多信贷；崩溃触发紧缩，紧缩加速崩溃。"
+    },
+    {
+      q:"马克斯的"防御性投资"与"保守投资"有何本质区别？防御性投资者如何在控制风险的同时获得合理回报？",
+      tip:"思考：防御性与进攻性不是非此即彼，而是根据周期动态调整的比例。",
+      model:"保守投资通常指只购买低风险资产（国债、货币基金），回报也偏低。防御性投资不同：它是在任何类型资产中（包括股票、高收益债），始终把控制下行风险放在首位，同时追求风险调整后的合理回报。实践体现：(1)设置严格的安全边际要求；(2)市场高估时主动降低风险暴露；(3)优先选择非对称机会（下行有限、上行可观）；(4)避免过度杠杆。马克斯名言：不亏钱的人，最终会赢。"
+    },
+    {
+      q:"请解释马克斯眼中"成功投资者"与"普通投资者"最根本的区别，以及为什么大多数人很难成为成功的投资者。",
+      tip:"马克斯说：若你的思维与大众相同，你不可能持续获得优于市场的回报。",
+      model:"核心区别：(1)二阶思维——普通投资者停留在"好=买"，成功投资者追问"已知道好，价格是否已反映？"；(2)情绪控制——普通投资者被贪婪与恐惧驱动，成功投资者在情绪极端时保持反向理性；(3)长期视角——普通投资者追逐短期业绩，成功投资者愿意承受短期落后；(4)认知谦逊——承认不确定性，普通投资者过度自信。多数人难以成功的原因：进化让人类天生追求群体认同（随大流），在市场崩溃时独自买入需要抵抗强烈的生物本能。"
+    },
+    {
+      q:"《周期》描述了哪些主要类型的周期？它们之间存在怎样的相互关系？",
+      tip:"马克斯认为，掌握周期的相互关系，比预测任何单一周期更有价值。",
+      model:"主要周期：(1)经济周期（GDP、就业的扩张与收缩）；(2)企业盈利周期；(3)信贷周期（放贷意愿和标准的松紧）；(4)投资者心理周期（贪婪与恐惧的交替）；(5)风险偏好周期；(6)市场价格周期；(7)特定市场周期（房地产、垃圾债等）。相互关系：这些周期相互嵌套、相互放大。经济好转→企业盈利增加→投资者情绪乐观→信贷宽松→资产价格上涨→进一步强化乐观情绪，形成正反馈。周期叠加比单一周期更危险（或更有机会）。"
+    },
+    {
+      q:"请解释"第一层思维"和"第二层思维"的区别，以及为什么单纯的"常识性正确结论"在市场中无法带来超额回报。",
+      tip:"这是马克斯整个投资哲学的出发点。",
+      model:"第一层思维：直接从信息到结论——"这家公司前景好，应该买入。"第二层思维：考虑信息如何被市场定价——"前景好是市场已知的，股价已透支了乐观预期；只有表现超越预期才能推动股价，这更难。"常识性结论无法带来超额收益的原因：市场价格是所有人理性预期的综合。要打败市场，必须比市场共识更准确。仅仅做出"正确"判断还不够，必须做出"比市场更正确"的判断。"
+    },
+    {
+      q:"如果你现在要评估当前市场风险水位，根据马克斯的框架，你会观察哪些指标或信号？",
+      tip:"这些指标是判断周期位置的线索，不是精确的入场/出场时机信号。",
+      model:"马克斯的"风险温度计"：(1)估值水平——市盈率、市净率与历史均值相比是否偏高？(2)信贷标准——银行放贷是否宽松？垃圾债利差是否压缩？(3)资金供给——是否大量资本追逐相同机会？新基金大量涌现？(4)投资者情绪——媒体是否普遍乐观？是否出现"这次不同了"的论调？(5)交易质量——新发行资产质量是否下降、条款是否越来越有利于融资方？(6)新奇叙事——大量新型资产类别吸引资金但无需盈利支撑？当这些信号同时指向"繁荣"，意味着风险已积聚。"
+    },
+    {
+      q:"马克斯在《投资中最重要的事》中强调"安全边际"。请解释这一概念，并说明它在实际投资中如何体现。",
+      tip:"安全边际的大小应与资产的不确定性程度挂钩。",
+      model:"安全边际源自格雷厄姆的价值投资思想，指购买价格相对于资产内在价值的折扣幅度。马克斯将其扩展为：只有买入价格足够低于估算的内在价值，才能为分析误差、未来不确定性和极端情景提供缓冲。实际体现：(1)不追高——即使好公司，估值过高则缺乏安全边际；(2)在危机中买入——市场极度恐慌时往往提供最大折扣；(3)保守估值——宁可低估内在价值，确保折扣足够大；(4)不确定性越高，要求越大的安全边际。安全边际是防御性投资的核心工具。"
+    }
+  ]
+};
+
+// ─────────────────────────────────────────
+//  预设书库
+// ─────────────────────────────────────────
+const PRESET = [
+  {
+    id:'howard-marks',
+    title:'霍华特思想',
+    subtitle:'《投资中最重要的事》+《周期》',
+    author:'霍华德·马克斯',
+    desc:'二阶思维、风险本质、市场钟摆与周期——橡树资本创始人四十年投资智慧的核心结晶。',
+    icon:'📈',
+    data: HM,
+    preset: true
+  }
+];
+
+// ─────────────────────────────────────────
+//  State
+// ─────────────────────────────────────────
+let S = {
+  books: [],
+  cur: null,
+  cfg: { type:'mixed', count:10 },
+  qs: [], idx:0,
+  log: [],
+  selfScore: { good:0, partial:0, bad:0 }
+};
+
+// ─────────────────────────────────────────
+//  Boot
+// ─────────────────────────────────────────
+function boot(){
+  const saved = JSON.parse(localStorage.getItem('qz-books')||'[]');
+  S.books = [...PRESET, ...saved];
+  renderLib();
+  go('lib');
+}
+
+function save(){
+  const user = S.books.filter(b=>!b.preset);
+  localStorage.setItem('qz-books', JSON.stringify(user));
+}
+
+// ─────────────────────────────────────────
+//  Navigation
+// ─────────────────────────────────────────
+function go(v){
+  document.querySelectorAll('.view').forEach(el=>el.classList.remove('active'));
+  document.getElementById('v-'+v).classList.add('active');
+}
+
+// ─────────────────────────────────────────
+//  Library
+// ─────────────────────────────────────────
+function renderLib(){
+  const g = document.getElementById('book-grid');
+  g.innerHTML = '';
+  S.books.forEach(b=>{
+    const mc = b.data?.mcq?.length||0, op = b.data?.open?.length||0;
+    const el = document.createElement('div');
+    el.className='book-card';
+    el.onclick=()=>openSetup(b.id);
+    el.innerHTML=`
+      <div class="bk-icon">${b.icon||'📖'}</div>
+      <div class="bk-title">${b.title}</div>
+      ${b.subtitle?`<div class="bk-sub">${b.subtitle}</div>`:''}
+      <div class="bk-author">${b.author}</div>
+      <div class="bk-desc">${b.desc||''}</div>
+      <div class="bk-stats">
+        <div class="bk-stat"><span class="dot"></span>${mc} 道选择题</div>
+        <div class="bk-stat"><span class="dot g"></span>${op} 道问答题</div>
+      </div>
+    `;
+    g.appendChild(el);
+  });
+  // add card
+  const add = document.createElement('div');
+  add.className='add-card';
+  add.onclick=openAddModal;
+  add.innerHTML=`<div class="add-plus">+</div><div class="add-label">添加新书</div>`;
+  g.appendChild(add);
+}
+
+// ─────────────────────────────────────────
+//  Setup
+// ─────────────────────────────────────────
+function openSetup(id){
+  S.cur = S.books.find(b=>b.id===id);
+  if(!S.cur) return;
+  document.getElementById('setup-banner').innerHTML=`
+    <div class="bk-icon" style="margin:0;flex-shrink:0;">${S.cur.icon||'📖'}</div>
+    <div>
+      <div class="bk-title">${S.cur.title}</div>
+      <div class="bk-author">${S.cur.author}</div>
+    </div>
+  `;
+  go('setup');
+}
+
+function pick(btn, key, val){
+  btn.closest('.opt-btns').querySelectorAll('.opt-btn').forEach(b=>b.classList.remove('on'));
+  btn.classList.add('on');
+  S.cfg[key]=val;
+}
+
+function startQuiz(){
+  const b = S.cur;
+  if(!b?.data){ alert('这本书暂无题目，请先添加题目。'); return; }
+  const {type,count}=S.cfg;
+  let pool=[];
+  const mcq=(b.data.mcq||[]).map(q=>({...q,_type:'mcq'}));
+  const open=(b.data.open||[]).map(q=>({...q,_type:'open'}));
+  if(type==='mcq') pool=[...mcq];
+  else if(type==='open') pool=[...open];
+  else pool=[...mcq,...open];
+  if(!pool.length){ alert('没有可用题目。'); return; }
+  pool=shuffle(pool).slice(0,Math.min(count,pool.length));
+  S.qs=pool; S.idx=0; S.log=[]; S.selfScore={good:0,partial:0,bad:0};
+  document.getElementById('qhdr-book').textContent=b.title;
+  go('quiz');
+  renderQ();
+}
+
+// ─────────────────────────────────────────
+//  Quiz
+// ─────────────────────────────────────────
+function renderQ(){
+  const q=S.qs[S.idx], total=S.qs.length, n=S.idx+1;
+  document.getElementById('prog').style.width=((n-1)/total*100)+'%';
+  const area=document.getElementById('qarea');
+  area.className='anim';
+  void area.offsetWidth;
+
+  if(q._type==='mcq'){
+    area.innerHTML=`
+      <div class="q-counter">第 ${n} 题 / 共 ${total} 题</div>
+      <div class="badge badge-m">选择题</div>
+      <div class="q-text">${q.q}</div>
+      <div class="opts" id="opts">
+        ${q.opts.map((o,i)=>`
+          <div class="opt" id="opt-${i}" onclick="pickMcq(${i})">
+            <div class="opt-let">${'ABCD'[i]}</div>
+            <div class="opt-txt">${o}</div>
+          </div>
+        `).join('')}
+      </div>
+      <div id="fb-area"></div>
+      <div class="q-actions" id="q-act" style="display:none;">
+        <button class="btn-gold" style="flex:1" onclick="nextQ()">${n<total?'下一题 →':'查看结果'}</button>
+      </div>
+    `;
+  } else {
+    area.innerHTML=`
+      <div class="q-counter">第 ${n} 题 / 共 ${total} 题</div>
+      <div class="badge badge-o">问答题</div>
+      <div class="q-text">${q.q}</div>
+      ${q.tip?`<div class="tip-box">💡 思考提示：${q.tip}</div>`:''}
+      <div class="open-area"><textarea id="open-ta" placeholder="在此写下你的回答……"></textarea></div>
+      <div id="fb-area"></div>
+      <div class="q-actions" id="q-act">
+        <button class="btn-outline" onclick="showModel()">查看参考答案</button>
+        <button class="btn-gold" style="flex:1" onclick="nextQ()">${n<total?'下一题 →':'查看结果'}</button>
+      </div>
+    `;
+  }
+}
+
+function pickMcq(i){
+  const q=S.qs[S.idx];
+  document.querySelectorAll('.opt').forEach(o=>o.classList.add('disabled'));
+  document.getElementById('opt-'+i).classList.add(i===q.ans?'cor':'wrg');
+  document.getElementById('opt-'+q.ans).classList.add('cor');
+  const ok=i===q.ans;
+  document.getElementById('fb-area').innerHTML=`
+    <div class="fb ${ok?'fb-green':'fb-red'}">
+      <div class="fb-label">${ok?'✓ 回答正确':'✗ 回答有误'}</div>
+      <div class="fb-text">${q.exp}</div>
+    </div>
+  `;
+  document.getElementById('q-act').style.display='flex';
+  S.log.push({type:'mcq',correct:ok});
+}
+
+function showModel(){
+  const q=S.qs[S.idx];
+  document.getElementById('fb-area').innerHTML=`
+    <div class="fb fb-gold">
+      <div class="fb-label">参考答案</div>
+      <div class="fb-text">${q.model}</div>
+    </div>
+    <div style="margin-top:12px;">
+      <div style="color:var(--muted);font-size:0.8rem;margin-bottom:8px;">对比参考答案，你掌握得如何？</div>
+      <div class="self-rate">
+        <button class="rate-btn" onclick="selfRate('good',this)">完全掌握 ✓</button>
+        <button class="rate-btn" onclick="selfRate('partial',this)">部分掌握 ～</button>
+        <button class="rate-btn" onclick="selfRate('bad',this)">需要复习 ✗</button>
+      </div>
+    </div>
+  `;
+  document.querySelector('#q-act .btn-outline')?.remove();
+  if(!S.log.find((_,i)=>i===S.idx)){
+    S.log.push({type:'open',rated:false});
+  }
+}
+
+function selfRate(level, btn){
+  document.querySelectorAll('.rate-btn').forEach(b=>{b.className='rate-btn';});
+  btn.classList.add(level==='good'?'good':level==='partial'?'partial':'bad');
+  S.selfScore[level]++;
+  // update the log entry
+  const entry = S.log[S.log.length-1];
+  if(entry && entry.type==='open'){ entry.rated=true; entry.level=level; }
+}
+
+function nextQ(){
+  // ensure open questions are logged
+  if(S.log.length<=S.idx && S.qs[S.idx]._type==='open'){
+    S.log.push({type:'open',rated:false});
+  }
+  S.idx++;
+  if(S.idx>=S.qs.length) showResults();
+  else renderQ();
+}
+
+function quitQuiz(){
+  if(confirm('确定退出？本次进度将不会保存。')) go('lib');
+}
+
+// ─────────────────────────────────────────
+//  Results
+// ─────────────────────────────────────────
+function showResults(){
+  document.getElementById('prog').style.width='100%';
+  const total=S.qs.length;
+  const mcqLog=S.log.filter(l=>l.type==='mcq');
+  const mcqCorrect=mcqLog.filter(l=>l.correct).length;
+  const mcqTotal=mcqLog.length;
+  const {good,partial,bad}=S.selfScore;
+  const openTotal=good+partial+bad;
+
+  const pct=mcqTotal>0?Math.round(mcqCorrect/mcqTotal*100):null;
+  let msg={};
+  if(pct===null){
+    msg={h:'问答完成！',p:'坚持思考与表达，是真正内化知识的方式。'};
+  } else if(pct>=90){
+    msg={h:'出色！',p:'你对霍华德·马克斯思想的理解相当扎实。'};
+  } else if(pct>=70){
+    msg={h:'不错！',p:'掌握得相当到位，继续深入会有更多收获。'};
+  } else if(pct>=50){
+    msg={h:'继续加油！',p:'已掌握核心框架，建议重温书中的关键章节。'};
+  } else {
+    msg={h:'学无止境',p:'重读经典，每次都会有新的收获。'};
+  }
+
+  const w = document.getElementById('res-wrap');
+  w.innerHTML=`
+    ${pct!==null?`
+    <div class="score-ring">
+      <div class="score-num">${pct}%</div>
+      <div class="score-lbl">选择题正确率</div>
+    </div>
+    `:''}
+    <div class="res-msg"><h2>${msg.h}</h2><p>${msg.p}</p></div>
+    <div class="res-stats">
+      <div class="st-card"><div class="st-val">${total}</div><div class="st-name">总题数</div></div>
+      ${mcqTotal>0?`<div class="st-card"><div class="st-val" style="color:var(--green)">${mcqCorrect}/${mcqTotal}</div><div class="st-name">选择题答对</div></div>`:''}
+      ${openTotal>0?`<div class="st-card"><div class="st-val" style="color:var(--gold)">${good}</div><div class="st-name">完全掌握（问答）</div></div>`:''}
+    </div>
+    ${openTotal>0?`
+    <div style="background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px;margin-bottom:24px;">
+      <div style="color:var(--muted);font-size:0.8rem;margin-bottom:10px;text-transform:uppercase;letter-spacing:.8px;">问答题自评</div>
+      <div style="display:flex;gap:16px;flex-wrap:wrap;">
+        <span style="color:var(--green);font-size:0.9rem;">✓ 完全掌握 ${good} 题</span>
+        <span style="color:var(--gold);font-size:0.9rem;">～ 部分掌握 ${partial} 题</span>
+        <span style="color:var(--red);font-size:0.9rem;">✗ 需要复习 ${bad} 题</span>
+      </div>
+    </div>`:''}
+    <div style="display:flex;gap:10px;">
+      <button class="btn-outline" style="flex:1" onclick="go('lib')">返回书库</button>
+      <button class="btn-gold" style="flex:2;padding:12px;" onclick="openSetup('${S.cur.id}')">再次挑战</button>
+    </div>
+  `;
+  go('res');
+}
+
+// ─────────────────────────────────────────
+//  Add Book Modal
+// ─────────────────────────────────────────
+function openAddModal(){
+  ['m-title','m-author','m-desc','m-json'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('modal-add').classList.add('show');
+}
+function closeModal(){
+  document.getElementById('modal-add').classList.remove('show');
+}
+function addBook(){
+  const title=document.getElementById('m-title').value.trim();
+  if(!title){ alert('请输入书名'); return; }
+  const author=document.getElementById('m-author').value.trim();
+  const desc=document.getElementById('m-desc').value.trim();
+  const jsonStr=document.getElementById('m-json').value.trim();
+  let data={mcq:[],open:[]};
+  if(jsonStr){
+    try{ data=JSON.parse(jsonStr); }
+    catch(e){ alert('题目 JSON 格式有误，请检查后重试。'); return; }
+  }
+  const book={
+    id:'book-'+Date.now(),
+    title, author:author||'未知作者',
+    desc:desc||'', icon:'📖', data
+  };
+  S.books.push(book); save(); renderLib(); closeModal();
+}
+
+// ─────────────────────────────────────────
+//  Util
+// ─────────────────────────────────────────
+function shuffle(a){
+  a=[...a];
+  for(let i=a.length-1;i>0;i--){
+    const j=Math.floor(Math.random()*(i+1));
+    [a[i],a[j]]=[a[j],a[i]];
+  }
+  return a;
+}
+
+// close modal on overlay click
+document.getElementById('modal-add').addEventListener('click',function(e){
+  if(e.target===this) closeModal();
+});
+
+boot();
+</script>
+</body>
+</html>
